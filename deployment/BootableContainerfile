@@ -1,0 +1,31 @@
+# Fedora Bootc base image
+FROM quay.io/fedora/fedora-bootc:latest
+
+# Install Java runtime, here dnf is a package manager new version of yum
+RUN dnf install -y java-latest-openjdk-headless && \
+    dnf clean all
+
+# Create application directory
+RUN mkdir -p /opt/helloApp
+
+# Copy Spring Boot application
+COPY ../../../build/libs/bootable-containers-0.0.1-SNAPSHOT.jar /opt/helloApp/app.jar
+
+# Create dedicated user
+RUN useradd -r -s /sbin/nologin springboot
+
+RUN chown -R springboot:springboot /opt/helloApp
+
+# Copy service to system location in container
+
+COPY ../../../deployment/spring-boot.service /etc/systemd/system/spring-boot.service
+COPY ../../../deployment/bootc-install.toml /usr/lib/bootc/install/00-rootfs.toml
+
+# Enable service
+RUN systemctl enable spring-boot.service
+
+# Expose application port
+EXPOSE 8080
+
+# Bootc/systemd images typically boot via init
+CMD ["/sbin/init"]
